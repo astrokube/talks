@@ -1,0 +1,52 @@
+catalog_name: main
+schema_name: masterclass
+
+target:
+  - original_name: default.payment.next.month
+    new_name: Default
+
+features:
+  clean:
+    - Id
+    - Limit_bal
+    - Age
+    - Pay_0
+    - Pay_2
+    - Pay_3
+    - Pay_4
+    - Pay_5
+    - Pay_6
+    - Bill_amt1
+    - Bill_amt2
+    - Bill_amt3
+    - Bill_amt4
+    - Bill_amt5
+    - Bill_amt6
+    - Pay_amt1
+    - Pay_amt2
+    - Pay_amt3
+    - Pay_amt4
+    - Pay_amt5
+    - Pay_amt6
+  robust:
+    - Limit_bal
+    - Bill_amt1
+    - Bill_amt2
+    - Bill_amt3
+    - Bill_amt4
+    - Bill_amt5
+    - Bill_amt6
+    - Pay_amt1
+    - Pay_amt2
+    - Pay_amt3
+    - Pay_amt4
+    - Pay_amt5
+    - Pay_amt6
+
+parameters:
+  learning_rate: 0.05
+  n_estimators: 300
+  max_depth: 6
+  num_leaves: 31
+  min_child_samples: 20
+  random_state: 42

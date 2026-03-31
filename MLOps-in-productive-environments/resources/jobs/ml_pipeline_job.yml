@@ -1,0 +1,74 @@
+resources:
+  jobs:
+    ml-pipeline:
+      name: "[${bundle.target}] credit-default-ml-pipeline"
+      tags:
+        project_name: credit-default
+        layer: ml
+
+      schedule:
+        quartz_cron_expression: "0 0 6 ? * MON"
+        timezone_id: "Europe/Madrid"
+        pause_status: ${var.schedule_pause_status}
+
+      environments:
+        - environment_key: serverless
+          spec:
+            client: "2"
+            dependencies:
+              - /Workspace/Users/ddgdoradogalan@gmail.com/.bundle/mlops-databricks-credit-default/dev/artifacts/.internal/credit_default_databricks-0.0.1-py3-none-any.whl
+
+      tasks:
+
+        # ── Train ────────────────────────────────────────────────────────
+        - task_key: train_model
+          description: "Train LightGBM model with Feature Store lookup"
+          environment_key: serverless
+          spark_python_task:
+            python_file: ../../workflows/train_model.py
+            parameters:
+              - "--root_path"
+              - ${var.root_path}
+              - "--git_sha"
+              - ${var.git_sha}
+              - "--job_run_id"
+              - "{{job.id}}"
+
+        # ── Evaluate ─────────────────────────────────────────────────────
+        - task_key: evaluate_model
+          description: "Compare candidate model AUC vs production model"
+          environment_key: serverless
+          depends_on:
+            - task_key: train_model
+          spark_python_task:
+            python_file: ../../workflows/evaluate_model.py
+            parameters:
+              - "--root_path"
+              - ${var.root_path}
+              - "--job_run_id"
+              - "{{job.id}}"
+              - "--git_sha"
+              - ${var.git_sha}
+
+        # Gate: only deploy if candidate beats production
+        - task_key: model_update
+          condition_task:
+            op: EQUAL_TO
+            left: "{{tasks.evaluate_model.values.model_update}}"
+            right: "1"
+          depends_on:
+            - task_key: evaluate_model
+
+        # ── Deploy ───────────────────────────────────────────────────────
+        - task_key: deploy_model
+          description: "Update serving endpoint with new model version"
+          environment_key: serverless
+          depends_on:
+            - task_key: model_update
+              outcome: "true"
+          spark_python_task:
+            python_file: ../../workflows/deploy_model.py
+            parameters:
+              - "--root_path"
+              - ${var.root_path}
+

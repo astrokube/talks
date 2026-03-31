@@ -1,0 +1,28 @@
+resources:
+  pipelines:
+    data-pipeline:
+      name: "[${bundle.target}] credit-default-data-pipeline"
+
+      # Serverless compute — no cluster config required
+      serverless: true
+
+      # Unity Catalog target
+      catalog: ${var.catalog}
+      target: ${var.schema}
+
+      # Pipeline source code — Python file (not a notebook)
+      libraries:
+        - file:
+            path: ../../notebooks/data_pipeline.py
+
+      # Runtime configuration — accessed via spark.conf.get() in the pipeline
+      configuration:
+        catalog: ${var.catalog}
+        schema: ${var.schema}
+
+      # Continuous mode keeps Silver streaming tables always up to date;
+      # switch to triggered for cost-optimised batch runs
+      continuous: false
+
+      # Photon accelerates the incremental refresh of materialized views
+      photon: true

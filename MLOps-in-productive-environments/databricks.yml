@@ -1,0 +1,44 @@
+bundle:
+  name: mlops-databricks-credit-default
+
+include:
+  - resources/**/*.yml
+
+artifacts:
+  default:
+    type: whl
+    build: uv build
+    path: .
+
+variables:
+  catalog:
+    description: Unity Catalog name
+    default: main
+  schema:
+    description: Schema name
+    default: masterclass
+  root_path:
+    description: Root path for bundle files
+    default: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${bundle.target}/files
+  git_sha:
+    description: Git SHA for traceability
+    default: local
+  schedule_pause_status:
+    description: Schedule pause status
+    default: PAUSED
+
+targets:
+  dev:
+    mode: development
+    default: true
+    workspace:
+      host: https://dbc-54b05bd6-920d.cloud.databricks.com
+    variables:
+      schedule_pause_status: PAUSED
+
+  prod:
+    mode: production
+    workspace:
+      host: https://dbc-54b05bd6-920d.cloud.databricks.com
+    variables:
+      schedule_pause_status: UNPAUSED
